@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nonograms Katana Explorer</title>
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="index.css">
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar / Filters Panel -->
+    <aside class="sidebar">
+      <div class="logo-area">
+        <h1>Katana Explorer</h1>
+        <p class="subtitle">Browsable Puzzle Archive</p>
+      </div>
+
+      <form id="filter-form" class="filter-form">
+        <!-- Search bar -->
+        <div class="filter-group">
+          <label for="search-input">Search Puzzles</label>
+          <div class="search-wrapper">
+            <input type="text" id="search-input" placeholder="Search by title or author..." autocomplete="off">
+            <button type="button" class="clear-search" id="clear-search-btn">&times;</button>
+          </div>
+        </div>
+
+        <!-- Size Presets -->
+        <div class="filter-group">
+          <label for="size-preset">Grid Size</label>
+          <select id="size-preset">
+            <option value="all">Any Size</option>
+            <option value="5x5">5 x 5</option>
+            <option value="10x10">10 x 10</option>
+            <option value="15x15" selected>15 x 15</option>
+            <option value="20x15">20 x 15</option>
+            <option value="20x20">20 x 20</option>
+            <option value="25x25">25 x 25</option>
+            <option value="30x30">30 x 30</option>
+            <option value="custom">Custom Range...</option>
+          </select>
+        </div>
+
+        <!-- Custom Size Sliders (Hidden unless 'custom' is selected) -->
+        <div id="custom-size-controls" class="custom-size-controls hidden">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Width:</span>
+              <span id="width-val">5 - 80</span>
+            </div>
+            <div class="range-inputs">
+              <input type="number" id="min-width" min="5" max="90" value="5">
+              <span>to</span>
+              <input type="number" id="max-width" min="5" max="90" value="90">
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Height:</span>
+              <span id="height-val">5 - 80</span>
+            </div>
+            <div class="range-inputs">
+              <input type="number" id="min-height" min="5" max="90" value="5">
+              <span>to</span>
+              <input type="number" id="max-height" min="5" max="90" value="90">
+            </div>
+          </div>
+        </div>
+
+        <!-- Color checkboxes -->
+        <div class="filter-group">
+          <label>Puzzle Type</label>
+          <div class="checkbox-row">
+            <label class="custom-checkbox">
+              <input type="checkbox" id="type-bw" checked>
+              <span class="checkbox-box"></span>
+              B & W
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" id="type-color" checked>
+              <span class="checkbox-box"></span>
+              Colored
+            </label>
+          </div>
+        </div>
+
+        <!-- Logical solvability toggle -->
+        <div class="filter-group">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-label">Logic Solvable Only</span>
+              <span class="toggle-desc">Hides trial-and-error puzzles</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="logic-only-toggle" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Difficulty Sliders -->
+        <div class="filter-group">
+          <label>Difficulty Range</label>
+          <div class="range-inputs">
+            <input type="number" id="min-difficulty" min="0" max="5" step="0.5" value="0.0">
+            <span>to</span>
+            <input type="number" id="max-difficulty" min="0" max="5" step="0.5" value="5.0">
+          </div>
+        </div>
+
+        <!-- Rating Sliders -->
+        <div class="filter-group">
+          <label>Min Rating (Stars)</label>
+          <select id="min-rating">
+            <option value="0" selected>Any Rating</option>
+            <option value="3">3.0+ Stars</option>
+            <option value="4">4.0+ Stars</option>
+            <option value="4.5">4.5+ Stars</option>
+            <option value="4.8">4.8+ Stars</option>
+          </select>
+        </div>
+
+        <!-- Sorting -->
+        <div class="filter-group">
+          <label for="sort-by">Sort By</label>
+          <select id="sort-by">
+            <option value="id" selected>Puzzle ID</option>
+            <option value="difficulty">Difficulty Rating</option>
+            <option value="rating">User Rating</option>
+            <option value="width">Width</option>
+            <option value="height">Height</option>
+            <option value="title">Title</option>
+            <option value="author">Author</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="sort-order">Sort Order</label>
+          <select id="sort-order">
+            <option value="ASC" selected>Ascending</option>
+            <option value="DESC">Descending</option>
+          </select>
+        </div>
+      </form>
+      
+      <div class="stats-area">
+        <p>Total indexed: <span id="total-db-count">Loading...</span></p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="results-info">
+          <h2>Found <span id="results-count">0</span> puzzles</h2>
+        </div>
+        <div class="top-bar-right">
+          <div class="pdf-export-controls">
+            <span class="pdf-label">Export PDF (first N):</span>
+            <input type="number" id="pdf-limit-input" value="50" min="1" max="500" class="pdf-limit-input">
+            <button id="btn-pdf-export" class="btn btn-primary">Generate PDF</button>
+          </div>
+          <div class="pagination-header" id="pagination-controls">
+            <button id="prev-page" class="btn btn-secondary" disabled>&larr; Prev</button>
+            <span id="page-num">Page 1 of 1</span>
+            <button id="next-page" class="btn btn-secondary" disabled>Next &rarr;</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Grid list -->
+      <div class="grid-container" id="puzzles-grid">
+        <!-- Loader -->
+        <div class="loader-wrapper">
+          <div class="spinner"></div>
+          <p>Loading database index...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay hidden" id="detail-modal">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div>
+          <h3 id="modal-puzzle-title">Puzzle Title</h3>
+          <p class="modal-subtitle">by <span id="modal-puzzle-author">Author</span> &bull; ID #<span id="modal-puzzle-id">0</span></p>
+        </div>
+        <button class="close-modal-btn" id="close-modal-btn">&times;</button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Left Side: Canvas Previews -->
+        <div class="preview-panel">
+          <div class="tab-controls">
+            <button class="tab-btn active" id="tab-solved">Solved View</button>
+            <button class="tab-btn" id="tab-unsolved">Unsolved (Clues)</button>
+          </div>
+
+          <div class="canvas-container">
+            <div class="canvas-scroll-wrapper">
+              <canvas id="puzzle-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Details & Actions -->
+        <div class="details-panel">
+          <div class="info-card">
+            <h4>Puzzle Specifications</h4>
+            <div class="info-row">
+              <span class="info-label">Grid Size</span>
+              <span class="info-value" id="spec-size">15x15</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Color Mode</span>
+              <span class="info-value" id="spec-colors">Black & White</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Logic Solvable</span>
+              <span class="info-value" id="spec-logic">Yes</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Difficulty</span>
+              <span class="info-value" id="spec-difficulty">3.5 / 5.0 Stars</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Average User Rating</span>
+              <span class="info-value" id="spec-rating">4.7 / 5.0 Stars</span>
+            </div>
+            <div class="info-row" id="spec-desc-row">
+              <span class="info-label">Translation/Alt</span>
+              <span class="info-value" id="spec-description">-</span>
+            </div>
+          </div>
+
+          <div class="actions-card">
+            <h4>Export Assets</h4>
+            <button class="btn btn-primary btn-block" id="btn-export-unsolved">
+              Download Unsolved Puzzle (SVG)
+            </button>
+            <button class="btn btn-secondary btn-block" id="btn-export-solved">
+              Download Solved Solution (SVG)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Progress Modal -->
+  <div class="progress-overlay hidden" id="pdf-progress-modal">
+    <div class="progress-card">
+      <h3>Generating PDF Export</h3>
+      <p class="progress-status" id="pdf-progress-status">Preparing queue...</p>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="pdf-progress-bar-fill" style="width: 0%;"></div>
+      </div>
+      <button class="btn btn-secondary" id="btn-cancel-pdf">Cancel Export</button>
+    </div>
+  </div>
+
+  <!-- Hidden canvas for image data extraction -->
+  <canvas id="hidden-image-canvas" style="display:none;"></canvas>
+
+  <!-- Script -->
+  <script src="app.js"></script>
+</body>
+</html>

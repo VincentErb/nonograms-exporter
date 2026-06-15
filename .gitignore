@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Local cache directory (contains proxied solved puzzle images)
+cache/
+
+# Large generated SQLite database
+puzzles.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS & System files
+.DS_Store
+Thumbs.db
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
